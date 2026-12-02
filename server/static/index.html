@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Drama 3 Studio · 中文语音导播台</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v18" />
+            <path d="M8 7v10" />
+            <path d="M16 7v10" />
+            <path d="M4 10v4" />
+            <path d="M20 10v4" />
+          </svg>
+        </span>
+        <div>
+          <h1 class="brand-title">Drama 3 Studio · 中文语音导播台</h1>
+          <div class="brand-sub">Fish Audio Drama 3 35B-A3B MoE · 44.1 kHz 10 码本</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="主工作台切换">
+        <button type="button" class="nav-tab active" data-tab="studio">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+            <line x1="12" y1="19" x2="12" y2="22" />
+          </svg>
+          多角色合成台
+        </button>
+        <button type="button" class="nav-tab" data-tab="training">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="4" width="16" height="16" rx="2" />
+            <path d="M9 9h6v6H9z" />
+            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3" />
+          </svg>
+          自训练与导出
+        </button>
+        <button type="button" class="nav-tab" data-tab="hardware">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" />
+          </svg>
+          硬件路由诊断
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <span id="header-mode-chip" class="status-chip num">探测中...</span>
+        <button type="button" id="btn-open-cli-modal" class="btn btn-sm">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="4 17 10 11 4 5" />
+            <line x1="12" y1="19" x2="20" y2="19" />
+          </svg>
+          命令行速查
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 视图一：多角色合成台（整屏严格 3 个含边框容器） -->
+    <section id="view-studio" class="view-section active" aria-label="多角色合成台">
+      <div class="grid-12">
+        <!-- 容器 1（主导容器）：剧本输入、参考音频与采样参数 -->
+        <div class="panel panel-dominant col-7">
+          <div class="panel-header">
+            <h2 class="panel-title">
+              <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
+              </svg>
+              多角色剧本与声线合成台
+            </h2>
+            <span id="prompt-budget-readout" class="panel-meta num">估算行数 0 / 8192</span>
+          </div>
+
+          <div class="tag-toolbar" aria-label="快捷插入说话人与表演标签">
+            <button type="button" class="chip-btn" data-insert="<|speaker:0|> ">插入 &lt;|speaker:0|&gt;</button>
+            <button type="button" class="chip-btn" data-insert="<|speaker:1|> ">插入 &lt;|speaker:1|&gt;</button>
+            <button type="button" class="chip-btn" data-insert="[sighs] ">[sighs] 叹气</button>
+            <button type="button" class="chip-btn" data-insert="[laughs] ">[laughs] 轻笑</button>
+            <button type="button" class="chip-btn" data-insert="<whisper>轻声台词</whisper>">&lt;whisper&gt; 耳语</button>
+            <button type="button" id="btn-load-sample" class="chip-btn">载入双人对手戏示例</button>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="script-input">
+              <span>对话剧本（支持中文/英文混排、行内控制标签与 0-15 号角色标签）</span>
+              <span id="char-count" class="num">0 字</span>
+            </label>
+            <textarea id="script-input" class="textarea" placeholder="输入合成台词，例如：<|speaker:0|> [sighs] 雨停之前我们必须离开旧码头。 <|speaker:1|> 再给我两分钟。"><|speaker:0|> [sighs] 雨停之前我们必须离开旧码头，底片不能留在这里。
+<|speaker:1|> [laughs] 你还是和三年前一样谨慎，给我两分钟，马上就好。</textarea>
+            <p id="script-error" class="field-error hidden"></p>
+          </div>
+
+          <div class="section-divider field-group">
+            <label class="field-label" for="ref-file-input">
+              <span>零样本声音克隆参考音频（可选，单段上限 60.0 秒 WAV）</span>
+              <span id="ref-duration-badge" class="num">未上传参考</span>
+            </label>
+            <div class="file-row">
+              <label for="ref-file-input" class="btn btn-sm">选择本地 WAV 文件</label>
+              <input id="ref-file-input" type="file" accept=".wav,audio/wav" class="hidden" />
+              <span id="ref-file-name" class="file-name">未选择参考音频文件</span>
+              <button type="button" id="btn-clear-ref" class="btn btn-sm">清除参考</button>
+            </div>
+            <label class="field-label" for="ref-text-input">参考音频对应逐字稿（上传 WAV 时必填）</label>
+            <input id="ref-text-input" type="text" class="input" placeholder="输入参考音频中所说原话，例如：We asked over twenty different people." />
+            <p id="ref-error" class="field-error hidden"></p>
+          </div>
+
+          <div class="section-divider field-row">
+            <div class="field-group">
+              <label class="field-label" for="param-temp">温度 Temperature</label>
+              <input id="param-temp" type="number" class="input num" step="0.05" min="0.1" max="2.0" value="1.0" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="param-top-p">核采样 Top-P</label>
+              <input id="param-top-p" type="number" class="input num" step="0.05" min="0.1" max="1.0" value="0.9" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="param-seed">随机种子 Seed</label>
+              <input id="param-seed" type="number" class="input num" placeholder="留空随机" />
+              <p id="seed-reason" class="field-hint">默认留空；不自动注入 top_k=30。</p>
+            </div>
+          </div>
+
+          <div class="actions-bar">
+            <span id="synth-status-hint" class="field-hint">当前通过统一网关 POST /v1/tts 提交并自动执行首尾静音护栏检测。</span>
+            <button type="button" id="btn-synthesize" class="btn btn-primary">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="5 3 19 12 5 21 5 3" />
+              </svg>
+              立即合成语音
+            </button>
+          </div>
+        </div>
+
+        <!-- 容器 2：监听播放器、波形画布与护栏指标 -->
+        <div class="panel col-5">
+          <div class="panel-header">
+            <h2 class="panel-title">
+              <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              </svg>
+              44.1 kHz 监听与护栏波形
+            </h2>
+            <a id="download-wav-link" class="btn btn-sm hidden" download="drama3_output.wav">下载 WAV</a>
+          </div>
+
+          <div class="waveform-box">
+            <canvas id="waveform-canvas" class="waveform-canvas" width="520" height="96" aria-label="音频波形预览画布"></canvas>
+          </div>
+
+          <audio id="audio-player" class="audio-player" controls preload="metadata"></audio>
+
+          <div class="kv-list">
+            <div class="kv-item">
+              <span class="kv-key">当前播放音轨</span>
+              <span id="monitor-filename" class="kv-val">等待合成或选择下方记录</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-key">采样率 / 格式</span>
+              <span class="kv-val num">44,100 Hz · 16-bit PCM WAV</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-key">静音重试次数</span>
+              <span id="monitor-retried" class="kv-val num">0 次</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-key">尾静音截断状态</span>
+              <span id="monitor-trimmed" class="kv-val">未触发</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-key">生效后端与模型</span>
+              <span id="monitor-backend" class="kv-val">探测中...</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 容器 3：合成批次与历史记录（含四态切换与真实边界记录） -->
+        <div class="panel col-12">
+          <div class="panel-header">
+            <h2 class="panel-title">
+              <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="8" y1="6" x2="21" y2="6" />
+                <line x1="8" y1="12" x2="21" y2="12" />
+                <line x1="8" y1="18" x2="21" y2="18" />
+                <line x1="3" y1="6" x2="3.01" y2="6" />
+                <line x1="3" y1="12" x2="3.01" y2="12" />
+                <line x1="3" y1="18" x2="3.01" y2="18" />
+              </svg>
+              合成批次与历史记录
+            </h2>
+            <div class="filter-group" aria-label="列表状态筛选与四态预览">
+              <button type="button" class="filter-btn active" data-list-mode="normal">全部记录</button>
+              <button type="button" class="filter-btn" data-list-mode="in_progress">仅看进行中</button>
+              <button type="button" class="filter-btn" data-list-mode="loading">加载态预览</button>
+              <button type="button" class="filter-btn" data-list-mode="empty">空状态预览</button>
+              <button type="button" class="filter-btn" data-list-mode="error">异常态预览</button>
+            </div>
+          </div>
+
+          <div id="takes-loading" class="skeleton-list hidden" aria-label="正在加载合成记录">
+            <div class="skeleton-row"></div>
+            <div class="skeleton-row"></div>
+            <div class="skeleton-row"></div>
+          </div>
+
+          <div id="takes-empty" class="state-box hidden">
+            <p class="state-title">暂无合成记录</p>
+            <p class="state-desc">当前列表为空。可在上方编辑器输入多角色台词或点击下方按钮填入示例文本后发起合成。</p>
+            <button type="button" id="btn-empty-fill" class="btn btn-sm">填入双人对手戏示例并恢复列表</button>
+          </div>
+
+          <div id="takes-error" class="state-box hidden">
+            <p class="state-title">读取合成任务列表失败</p>
+            <p id="takes-error-detail" class="state-desc">后端服务暂无响应。</p>
+            <button type="button" id="btn-retry-takes" class="btn btn-sm">重新连接并刷新</button>
+          </div>
+
+          <div id="takes-table-wrap" class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>音轨文件与文本摘要</th>
+                  <th class="num">参考音频</th>
+                  <th class="num">有效时长 / 尾静音截断</th>
+                  <th class="num">时间（含跨时区）</th>
+                  <th>状态与护栏说明</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="takes-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 视图二：自训练与导出（严格 2 个含边框容器） -->
+    <section id="view-training" class="view-section" aria-label="自训练与导出">
+      <div class="grid-12">
+        <div class="panel col-5">
+          <div class="panel-header">
+            <h2 class="panel-title">
+              <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+              微调与专家剪枝方案配置
+            </h2>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="train-preset">目标训练显卡档位</label>
+            <select id="train-preset" class="select">
+              <option value="configs/training/lora_35b_a100.yaml">A100 (40G/80G) / G4 (96G) · 35B 全底座 QLoRA/BF16</option>
+              <option value="configs/training/lora_pruned_l4.yaml">L4 (24G) · 64 专家剪枝底座微调</option>
+            </select>
+
+            <label class="field-label" for="train-quant">导出单文件 GGUF 量化精度</label>
+            <select id="train-quant" class="select">
+              <option value="q4_k_m">q4_k_m（均衡音质，适合 8G 卸载 / T4 / L4）</option>
+              <option value="iq4_xs">iq4_xs（24G L4 推荐）</option>
+              <option value="iq3_xxs">iq3_xxs（低显存极限压缩）</option>
+            </select>
+
+            <label class="field-label" for="train-raw-dir">原始音频目录（支持 .wav/.mp4 + .lab/.jsonl）</label>
+            <input id="train-raw-dir" type="text" class="input" value="./raw_audio" />
+
+            <label class="field-label" for="train-out-dir">导出目录（Safetensors + GGUF）</label>
+            <input id="train-out-dir" type="text" class="input" value="./exported_drama3" />
+          </div>
+
+          <div class="section-divider kv-list">
+            <div class="kv-item">
+              <span class="kv-key">注意力投影层 LoRA (r=32, alpha=32)</span>
+              <span class="kv-val num">lr = 2.0e-4</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-key">Token Embeddings（显式解冻）</span>
+              <span class="kv-val num">lr = 2.0e-5</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-key">Audio Decoder MTP（显式解冻）</span>
+              <span class="kv-val num">lr = 5.0e-5</span>
+            </div>
+          </div>
+
+          <div class="section-divider">
+            <button type="button" id="btn-start-local-train" class="btn">本机直接启动微调</button>
+            <p id="train-disabled-reason" class="disabled-reason"></p>
+          </div>
+        </div>
+
+        <div class="panel col-7">
+          <div class="panel-header">
+            <h2 class="panel-title">训练、剪枝与 GGUF 导出全流程命令（隔离环境 .venvs/train）</h2>
+            <button type="button" id="btn-copy-train-cmd" class="btn btn-sm">复制命令</button>
+          </div>
+          <pre id="train-cmd-preview" class="code-block"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- 视图三：硬件路由诊断（严格 2 个含边框容器） -->
+    <section id="view-hardware" class="view-section" aria-label="硬件路由诊断">
+      <div class="grid-12">
+        <div class="panel col-5">
+          <div class="panel-header">
+            <h2 class="panel-title">当前宿主机探测结果（零 torch 依赖）</h2>
+            <span id="diag-env-badge" class="badge">-</span>
+          </div>
+          <div id="diag-kv-list" class="kv-list"></div>
+        </div>
+
+        <div class="panel col-7">
+          <div class="panel-header">
+            <h2 class="panel-title">6 档显卡自动路由矩阵与匹配状态</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th class="num">优先级</th>
+                  <th>Profile 名称</th>
+                  <th>推理后端</th>
+                  <th class="num">显存 / 内存条件</th>
+                  <th>默认权重</th>
+                  <th>当前状态</th>
+                </tr>
+              </thead>
+              <tbody id="routing-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 浮动弹窗：全平台启动命令速查（使用 --shadow-popover） -->
+  <div id="cli-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cli-modal-title">
+    <div class="modal-dialog">
+      <div class="panel-header">
+        <h2 id="cli-modal-title" class="panel-title">全平台一键启动命令速查</h2>
+        <button type="button" id="btn-close-cli-modal" class="btn btn-sm" aria-label="关闭命令弹窗">关闭</button>
+      </div>
+      <pre id="cli-modal-body" class="code-block"># 1. 仅预览中文网页导播台（零显存要求，无需下载 37GB 模型）
+.venv/bin/python cli.py ui --port 8080
+
+# 2. 真实部署：探测硬件 -> 按需安装隔离后端 -> 启动中文界面与 API 网关
+.venv/bin/python cli.py probe
+.venv/bin/python cli.py setup
+.venv/bin/python cli.py serve --port 8080
+
+# 3. 8GB 显存 + >=32GB 内存模式 / 加载自训练单文件 GGUF
+.venv/bin/python cli.py serve --profile gpu_8g_offload --checkpoint ./drama3-merged-q4_k_m.gguf --port 8080</pre>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

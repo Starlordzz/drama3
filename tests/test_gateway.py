@@ -10,8 +10,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from core.detector import GPUDevice, HardwareReport, PlatformInfo
-from core.resolver import resolve_runtime_config
+from core.resolver import ResolvedConfig, resolve_runtime_config
 from runtime.base import BaseTTSBackend
+from runtime.demo_backend import DemoTTSBackend
 from runtime.sglang_backend import SGLangOmniBackend
 from server.gateway import create_gateway_app
 from server.guardrails import inspect_and_guard_wav, make_wav_bytes
@@ -179,3 +180,81 @@ def test_gateway_retries_once_on_all_silent_wav_and_trims_trailing_silence() -> 
         checked = inspect_and_guard_wav(resp.content)
         assert checked.is_all_silent is False
         assert checked.duration_sec < 1.0
+
+
+def test_chinese_web_studio_ui_states_and_demo_backend() -> None:
+    gpu = GPUDevice(
+        index=0,
+        name="NVIDIA GeForce RTX 3060 Laptop GPU",
+        vram_total_gb=6.0,
+        vram_free_gb=4.5,
+        compute_capability="8.6",
+        sm_version=86,
+    )
+    plat = PlatformInfo(os_type="linux", arch="x86_64", is_wsl2=True)
+    report = HardwareReport(
+        gpus=[gpu],
+        primary_gpu=gpu,
+        system_ram_total_gb=11.37,
+        system_ram_available_gb=8.0,
+        disk_free_gb=50.0,
+        platform=plat,
+        environment_guess="local_pc",
+    )
+    demo_cfg = ResolvedConfig(
+        profile_name="demo_preview",
+        env_name="local_pc",
+        backend="demo_synth",
+        model_id="fishaudio/drama-3 (演示合成器)",
+        hardware=report,
+        engine_args={
+            "max_reference_audio_seconds": 60.0,
+            "max_prompt_rows": 8192,
+            "frames_per_second": 21.5332,
+        },
+    )
+    app = create_gateway_app(demo_cfg, backend=DemoTTSBackend(demo_cfg))
+
+    with TestClient(app) as client:
+        # 1. Chinese Web Studio HTML & static stylesheet served cleanly
+        page = client.get("/")
+        assert page.status_code == 200
+        assert "Drama 3 Studio · 中文语音导播台" in page.text
+        assert "/static/styles.css" in page.text
+        css = client.get("/static/styles.css")
+        assert css.status_code == 200
+        assert "--shadow-popover" in css.text
+
+        # 2. Context reports demo mode & disabled local training reason for 6GB GPU
+        ctx = client.get("/api/studio/context").json()
+        assert ctx["mode"] == "demo"
+        assert ctx["capabilities"]["can_train_locally"] is False
+        assert "20.00 GB" in ctx["capabilities"]["train_disabled_reason"]
+        assert len(ctx["routing_matrix"]) == 6
+
+        # 3. Takes cover 5 business edge cases + empty + error states
+        takes = client.get("/api/studio/takes").json()["takes"]
+        statuses = {t["status"] for t in takes}
+        assert {"in_progress", "completed", "partial_failed"}.issubset(statuses)
+        assert any("UTC+00:00" in t["created_at"] for t in takes)
+        assert any(t["trimmed_silence_sec"] == 4.82 and t["retried_count"] == 1 for t in takes)
+        assert client.get("/api/studio/takes?view=empty").json()["takes"] == []
+        assert client.get("/api/studio/takes?view=error").status_code == 503
+
+        # 4. DemoTTSBackend synthesizes valid WAV and appends live take
+        synth = client.post(
+            "/v1/tts",
+            json={"text": "<|speaker:0|> [sighs] 测试中文语音合成。 <|speaker:1|> 收到。"},
+        )
+        assert synth.status_code == 200
+        assert synth.headers["content-type"] == "audio/wav"
+        checked = inspect_and_guard_wav(synth.content)
+        assert checked.is_all_silent is False
+        assert checked.sample_rate == 44100
+
+        updated_takes = client.get("/api/studio/takes").json()["takes"]
+        assert len(updated_takes) == len(takes) + 1
+        live_id = updated_takes[0]["id"]
+        audio_resp = client.get(f"/api/studio/takes/{live_id}/audio")
+        assert audio_resp.status_code == 200
+        assert len(audio_resp.content) > 44

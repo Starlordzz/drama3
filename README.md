@@ -22,6 +22,21 @@
 | 5 | NVIDIA，7.5 GB <= VRAM < 12 GB 且系统 RAM >= 30 GB | `gpu_8g_offload` | `audio_cpp_gguf` | Attention / Shared Expert / Audio Decoder / Codec 驻留显存，256 路由专家卸载至内存 |
 | 6 | Apple Silicon（`arm64` macOS）且统一内存 >= 30 GB | `mac_mlx` | `mlx` | `mlx-community/fish-audio-drama-3-4bit`（`mlx-audio>=0.6.2`） |
 
+## 中文网页导播台（Web Studio UI）
+
+系统在网关根路径 `/` 内置了纯中文交互控制台（[server/static/index.html](file:///mnt/d/LEARNING/vibeproject/drama3/server/static/index.html)），包含多角色台词与表演标签合成台、44.1 kHz 波形与静音护栏监听、四态历史任务表、微调与 GGUF 导出命令生成器，以及硬件路由诊断面板。
+
+- **零显存要求立即预览界面（无需下载 37GB 模型权重）**：
+  ```bash
+  .venv/bin/python cli.py ui --port 8080
+  # 等价于：.venv/bin/python cli.py serve --demo --port 8080
+  ```
+  启动后在浏览器打开 `http://127.0.0.1:8080`。
+- **连接真实推理后端启动网页台**：
+  ```bash
+  .venv/bin/python cli.py ui --live --port 8080
+  ```
+
 ## 平台一键启动指南
 
 ### 1. Google Colab
@@ -30,13 +45,13 @@
 
 ```bash
 uv pip install --system -e .
-python cli.py probe
-python cli.py setup
-python cli.py serve --port 8080
+python cli.py probe || true
+python cli.py serve --demo --tunnel --port 8080   # 零权重快速预览中文界面
+# python cli.py setup && python cli.py serve --tunnel --port 8080  # 真实模型推理
 ```
 
-- Colab 环境下已挂载 `/content/drive/MyDrive` 时，模型权重缓存自动指向 `/content/drive/MyDrive/drama3-studio/checkpoints`；虚拟环境固定保留在 `/content/drama3_venvs`，日志写入 `/content/logs/gateway.log`，`serve` 默认后台启动不阻塞单元格。
-- 可通过 `--tunnel` 启用 `cloudflared`（HTTP/2）公网转发。
+- Notebook 单元格 1 默认跳过 `drive.mount`（或捕获 `ValueError: mount failed` 并降级使用 `/content/checkpoints`），避免 VS Code / 受限环境下中断执行；如需跨会话缓存权重，在浏览器 Colab 中将 `MOUNT_DRIVE` 设为 `True`。
+- Colab 环境下已挂载 `/content/drive/MyDrive` 时，模型权重缓存自动指向 `/content/drive/MyDrive/drama3-studio/checkpoints`；虚拟环境固定保留在 `/content/drama3_venvs`，日志写入 `/content/logs/gateway.log`，`serve` 默认后台启动不阻塞单元格，传入 `--tunnel` 时自动下载 `cloudflared` 并输出公网访问链接。
 
 ### 2. 个人电脑（Windows / WSL2 / macOS）
 

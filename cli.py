@@ -14,9 +14,16 @@ import httpx
 import typer
 import uvicorn
 
-from core.detector import probe_hardware
+from core.detector import detect_environment_name, probe_hardware
 from core.env_manager import IsolatedEnvManager
-from core.resolver import HardwareRoutingError, ResolvedConfig, resolve_runtime_config
+from core.resolver import (
+    GPUEnvConfig,
+    HardwareRoutingError,
+    ResolvedConfig,
+    TunnelConfig,
+    load_env_config,
+    resolve_runtime_config,
+)
 from server.gateway import create_gateway_app
 
 app = typer.Typer(
@@ -26,6 +33,67 @@ app = typer.Typer(
 )
 
 PROJECT_ROOT = Path(__file__).resolve().parent
+
+
+def _resolve_path_str(raw_path: str) -> str:
+    if raw_path.startswith("/") or (len(raw_path) > 1 and raw_path[1] == ":"):
+        return raw_path
+    return str((PROJECT_ROOT / raw_path).resolve())
+
+
+def _build_demo_resolved_config(
+    *,
+    env: str = "auto",
+    port: int = 8080,
+    host: str | None = None,
+    tunnel: bool | None = None,
+) -> ResolvedConfig:
+    """Build a zero-torch fallback ResolvedConfig for the Chinese Web Studio demo mode."""
+    report = probe_hardware(PROJECT_ROOT)
+    env_name = report.environment_guess if env == "auto" else env
+    env_cfg = load_env_config(env_name, PROJECT_ROOT / "configs")
+
+    cache_dir = str(env_cfg.get("cache_dir", "./checkpoints"))
+    if env_name == "colab" and report.platform.is_drive_mounted:
+        cache_dir = str(env_cfg.get("drive_cache_dir", "/content/drive/MyDrive/drama3-studio/checkpoints"))
+    venvs_dir = str(env_cfg.get("venvs_dir", "./.venvs"))
+    bin_dir = str(env_cfg.get("bin_dir", "./bin"))
+    log_dir = str(env_cfg.get("log_dir", "./logs"))
+
+    tunnel_raw = dict(env_cfg.get("tunnel", {}))
+    if tunnel is not None:
+        tunnel_raw["enabled"] = tunnel
+
+    gpu_raw = dict(env_cfg.get("gpu", {}))
+    if report.platform.cuda_visible_devices is not None:
+        gpu_raw["cuda_visible_devices"] = report.platform.cuda_visible_devices
+
+    return ResolvedConfig(
+        profile_name="demo_preview",
+        env_name=env_name,
+        backend="demo_synth",
+        model_id="fishaudio/drama-3 (中文导播台演示合成器)",
+        host=host if host is not None else str(env_cfg.get("host", "127.0.0.1")),
+        port=port,
+        backend_port=int(env_cfg.get("backend_port", 18080)),
+        cache_dir=_resolve_path_str(cache_dir),
+        venvs_dir=_resolve_path_str(venvs_dir),
+        bin_dir=_resolve_path_str(bin_dir),
+        log_dir=_resolve_path_str(log_dir),
+        background=bool(env_cfg.get("background", False)),
+        disable_mmap_on_fuse=bool(env_cfg.get("disable_mmap_on_fuse", False)),
+        enable_cors=bool(env_cfg.get("enable_cors", True)),
+        tunnel=TunnelConfig(**tunnel_raw),
+        gpu_env=GPUEnvConfig(**gpu_raw),
+        engine_args={
+            "max_reference_audio_seconds": 60.0,
+            "max_prompt_rows": 8192,
+            "frames_per_second": 21.5332,
+            "forbid_seed": False,
+            "omit_default_top_k": True,
+        },
+        hardware=report,
+    )
 
 
 def _resolve_or_exit(
@@ -127,16 +195,20 @@ def serve(
     host: Optional[str] = typer.Option(None, "--host", help="Override gateway bind host."),
     foreground: bool = typer.Option(False, "--foreground", help="Force foreground mode (disables Colab background daemon)."),
     tunnel: Optional[bool] = typer.Option(None, "--tunnel/--no-tunnel", help="Enable/disable cloudflared tunnel."),
+    demo: bool = typer.Option(False, "--demo", help="Launch zero-torch Chinese Web Studio demo mode without 37GB weights."),
 ) -> None:
-    """Launch the matching inference backend and unified FastAPI gateway."""
-    resolved = _resolve_or_exit(
-        profile=profile,
-        env=env,
-        checkpoint=checkpoint,
-        port=port,
-        host=host,
-        tunnel=tunnel,
-    )
+    """Launch the matching inference backend (or demo studio) and unified FastAPI gateway."""
+    if demo:
+        resolved = _build_demo_resolved_config(env=env, port=port, host=host, tunnel=tunnel)
+    else:
+        resolved = _resolve_or_exit(
+            profile=profile,
+            env=env,
+            checkpoint=checkpoint,
+            port=port,
+            host=host,
+            tunnel=tunnel,
+        )
 
     if resolved.background and not foreground:
         log_dir = Path(resolved.log_dir)
@@ -156,6 +228,8 @@ def serve(
             resolved.host,
             "--foreground",
         ]
+        if demo or resolved.backend == "demo_synth":
+            cmd.append("--demo")
         if resolved.checkpoint_path:
             cmd.extend(["--checkpoint", resolved.checkpoint_path])
         if resolved.tunnel.enabled:
@@ -171,14 +245,17 @@ def serve(
             )
         health_url = f"http://127.0.0.1:{resolved.port}/health"
         ready = False
-        for _ in range(15):
+        tunnel_url: str | None = None
+        for _ in range(20):
             if proc.poll() is not None:
                 break
             try:
                 resp = httpx.get(health_url, timeout=1.0)
                 if resp.status_code == 200:
                     ready = True
-                    break
+                    tunnel_url = resp.json().get("tunnel_url")
+                    if not resolved.tunnel.enabled or tunnel_url:
+                        break
             except httpx.HTTPError:
                 pass
             time.sleep(0.5)
@@ -189,18 +266,44 @@ def serve(
                     "status": "started_background",
                     "pid": proc.pid,
                     "url": f"http://{resolved.host}:{resolved.port}",
+                    "tunnel_url": tunnel_url,
                     "log_file": str(log_path),
                     "ready": ready,
                     "profile": resolved.profile_name,
                     "backend": resolved.backend,
                 },
                 indent=2,
+                ensure_ascii=False,
             )
         )
         return
 
     gateway_app = create_gateway_app(resolved)
     uvicorn.run(gateway_app, host=resolved.host, port=resolved.port, log_level="info")
+
+
+@app.command()
+def ui(
+    port: int = typer.Option(8080, "--port", help="Web Studio listen port."),
+    host: Optional[str] = typer.Option(None, "--host", help="Override bind host."),
+    live: bool = typer.Option(False, "--live", help="Attach real GPU inference backend instead of demo mode."),
+    profile: str = typer.Option("auto", "--profile", help="Hardware profile when --live is enabled."),
+    env: str = typer.Option("auto", "--env", help="Environment override."),
+    checkpoint: Optional[str] = typer.Option(None, "--checkpoint", help="Optional custom checkpoint path."),
+    foreground: bool = typer.Option(False, "--foreground", help="Run in foreground instead of Colab background daemon."),
+    tunnel: Optional[bool] = typer.Option(None, "--tunnel/--no-tunnel", help="Enable/disable cloudflared tunnel."),
+) -> None:
+    """One-command launcher for the Chinese Web Studio (`Drama 3 Studio · 中文语音导播台`)."""
+    serve(
+        profile=profile,
+        env=env,
+        checkpoint=checkpoint,
+        port=port,
+        host=host,
+        foreground=foreground,
+        tunnel=tunnel,
+        demo=not live,
+    )
 
 
 @app.command("prep-data")
