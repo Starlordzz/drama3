@@ -1,0 +1,33 @@
+name: t4_16g_gguf
+priority: 4
+description: "NVIDIA T4 (16GB, SM 7.5) / 12-22GB audio.cpp GGUF profile avoiding SM>=8.0 Marlin"
+backend: audio_cpp_gguf
+model_id: pentacoxian-dev/drama3-small-GGUF
+gguf_filename: drama3-small-IQ3_XXS.gguf
+alt_q4_model_id: Jmica/Drama-3-GGUF
+alt_q4_filename: drama-3-backbone-8bit-experts-Q4_K_S.gguf
+alt_q4_offload_layers: 24
+codec_repo: fishaudio/drama-3
+quantization: iq3_xxs
+hardware:
+  vendor: nvidia
+  min_vram_gb: 12.0
+  max_vram_gb: 22.0
+  min_sm: 70
+  min_system_ram_gb: 12.0
+  min_disk_free_gb: 15.0
+engine_args:
+  max_reference_audio_seconds: 60.0
+  max_prompt_rows: 8192
+  frames_per_second: 21.5332
+  forbid_seed: false
+  omit_default_top_k: true
+  temperature: 0.7
+  top_p: 0.7
+session_options:
+  moe_cpu_expert_layers: 0
+  moe_disk_experts: false
+  moe_pin_experts: false
+  "fish_drama3.context_length": 2048
+  "fish_drama3.codec_encoder_chunk_samples": 131072
+  "fish_drama3.codec_backend": same

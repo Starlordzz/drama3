@@ -1,0 +1,21 @@
+name: local_pc
+description: "Personal computer (WSL2 / Windows / macOS) environment overrides"
+host: 127.0.0.1
+port: 8080
+backend_port: 18080
+cache_dir: ./checkpoints
+venvs_dir: ./.venvs
+bin_dir: ./bin
+log_dir: ./logs
+background: false
+disable_mmap_on_fuse: false
+enable_cors: true
+tunnel:
+  enabled: false
+  provider: cloudflared
+  bin_path: cloudflared
+  protocol: http2
+gpu:
+  passthrough_cuda_visible_devices: true
+  tp_size: 1
+  vocoder_gpu: null

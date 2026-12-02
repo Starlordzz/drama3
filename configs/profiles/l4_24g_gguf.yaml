@@ -1,0 +1,31 @@
+name: l4_24g_gguf
+priority: 3
+description: "NVIDIA L4 (24GB) / RTX 3090 / RTX 4090 audio.cpp GGUF profile"
+backend: audio_cpp_gguf
+model_id: pentacoxian-dev/drama3-expressive-medium-GGUF
+gguf_filename: drama3-expressive-medium-IQ4_XS.gguf
+alt_pruned_model_id: alexwengg/drama-3-e64-zh-en
+codec_repo: fishaudio/drama-3
+quantization: iq4_xs
+hardware:
+  vendor: nvidia
+  min_vram_gb: 22.0
+  max_vram_gb: 32.0
+  min_sm: 70
+  min_system_ram_gb: 16.0
+  min_disk_free_gb: 22.0
+engine_args:
+  max_reference_audio_seconds: 60.0
+  max_prompt_rows: 8192
+  frames_per_second: 21.5332
+  forbid_seed: false
+  omit_default_top_k: true
+  temperature: 0.7
+  top_p: 0.7
+session_options:
+  moe_cpu_expert_layers: 0
+  moe_disk_experts: false
+  moe_pin_experts: false
+  "fish_drama3.context_length": 4096
+  "fish_drama3.codec_encoder_chunk_samples": 131072
+  "fish_drama3.codec_backend": same

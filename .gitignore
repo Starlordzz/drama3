@@ -1,0 +1,16 @@
+.venv/
+.venvs/
+bin/
+checkpoints/
+logs/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.gguf
+*.safetensors
+*.pth
+*.egg-info/
+dist/
+build/
+.DS_Store

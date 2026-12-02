@@ -1,0 +1,21 @@
+name: mac_mlx
+priority: 6
+description: "Apple Silicon (arm64 macOS, >=32GB Unified Memory) native MLX profile"
+backend: mlx
+model_id: mlx-community/fish-audio-drama-3-4bit
+min_package_version: "mlx-audio>=0.6.2"
+quantization: mlx_4bit
+hardware:
+  vendor: apple
+  platform_arch: darwin_arm64
+  min_system_ram_gb: 30.0
+  min_disk_free_gb: 26.0
+engine_args:
+  max_reference_audio_seconds: 30.0
+  max_references: 4
+  max_prompt_rows: 8192
+  frames_per_second: 21.5332
+  forbid_seed: false
+  omit_default_top_k: true
+  temperature: 1.0
+  top_p: 0.9

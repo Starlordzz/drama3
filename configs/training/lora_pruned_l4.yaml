@@ -1,0 +1,40 @@
+name: lora_pruned_l4
+description: "Joint LoRA + Token Embedding + Codebook-MTP Audio Decoder fine-tuning on L4 24GB (Pruned 64-expert base)"
+base_model: alexwengg/drama-3-e64-zh-en
+is_pruned_model: true
+min_train_vram_gb: 20.0
+precision: bf16
+qlora_4bit: true
+gradient_checkpointing: true
+deepspeed_zero_stage: 2
+lora:
+  r: 32
+  alpha: 32
+  dropout: 0.05
+  lr: 2.0e-4
+  target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+    - in_proj_qkv
+    - in_proj_z
+    - in_proj_a
+    - in_proj_b
+    - out_proj
+unfreeze:
+  embed_tokens: true
+  embedding_lr: 2.0e-5
+  audio_decoder: true
+  audio_decoder_lr: 5.0e-5
+loss:
+  cb0_weight: 1.0
+  residual_weight: 1.0
+training:
+  batch_size: 1
+  grad_accum_steps: 8
+  max_steps: 1000
+  warmup_steps: 50
+  weight_decay: 0.01
+  max_seq_len: 2048
+  save_every_steps: 200

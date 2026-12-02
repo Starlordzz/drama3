@@ -1,0 +1,21 @@
+name: g4_a100_80g_fp8
+priority: 1
+description: "NVIDIA G4 (96GB) / A100 (80GB) / H100 / L40S FP8 SGLang-Omni profile"
+backend: sglang_omni
+model_id: fishaudio/drama-3
+quantization: fp8
+hardware:
+  vendor: nvidia
+  min_vram_gb: 46.0
+  min_sm: 80
+  min_system_ram_gb: 16.0
+  min_disk_free_gb: 45.0
+engine_args:
+  attention_backend: triton
+  max_reference_audio_seconds: 60.0
+  max_prompt_rows: 8192
+  frames_per_second: 21.5332
+  forbid_seed: true
+  omit_default_top_k: true
+  temperature: 1.0
+  top_p: 0.9

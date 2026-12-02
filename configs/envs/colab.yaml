@@ -1,0 +1,23 @@
+name: colab
+description: "Google Colab runtime environment overrides"
+host: 127.0.0.1
+port: 8080
+backend_port: 18080
+cache_dir: /content/checkpoints
+drive_mount_path: /content/drive/MyDrive
+drive_cache_dir: /content/drive/MyDrive/drama3-studio/checkpoints
+venvs_dir: /content/drama3_venvs
+bin_dir: /content/drama3_bin
+log_dir: /content/logs
+background: true
+disable_mmap_on_fuse: true
+enable_cors: true
+tunnel:
+  enabled: false
+  provider: cloudflared
+  bin_path: /usr/local/bin/cloudflared
+  protocol: http2
+gpu:
+  passthrough_cuda_visible_devices: true
+  tp_size: 1
+  vocoder_gpu: null

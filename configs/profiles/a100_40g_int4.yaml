@@ -1,0 +1,22 @@
+name: a100_40g_int4
+priority: 2
+description: "NVIDIA A100 (40GB) 4-bit GPTQ Marlin SGLang-Omni profile"
+backend: sglang_omni
+model_id: fishaudio/drama-3-int4
+quantization: gptq_marlin_int4
+hardware:
+  vendor: nvidia
+  min_vram_gb: 32.0
+  max_vram_gb: 46.0
+  min_sm: 80
+  min_system_ram_gb: 16.0
+  min_disk_free_gb: 28.0
+engine_args:
+  attention_backend: triton
+  max_reference_audio_seconds: 60.0
+  max_prompt_rows: 8192
+  frames_per_second: 21.5332
+  forbid_seed: true
+  omit_default_top_k: true
+  temperature: 1.0
+  top_p: 0.9

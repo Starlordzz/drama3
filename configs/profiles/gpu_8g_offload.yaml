@@ -1,0 +1,37 @@
+name: gpu_8g_offload
+priority: 5
+description: "8GB Consumer NVIDIA GPU + >=30GB System RAM CPU-Expert Offload GGUF profile"
+backend: audio_cpp_gguf
+model_id: pentacoxian-dev/drama3-expressive-medium-GGUF
+gguf_filename: drama3-expressive-medium-IQ4_XS.gguf
+codec_repo: fishaudio/drama-3
+quantization: iq4_xs_cpu_offload
+hardware:
+  vendor: nvidia
+  min_vram_gb: 7.5
+  max_vram_gb: 12.0
+  min_sm: 70
+  min_system_ram_gb: 30.0
+  min_disk_free_gb: 22.0
+gpu_resident_components:
+  - attention
+  - shared_expert
+  - audio_decoder
+  - codec
+cpu_offload_components:
+  - routed_experts_256
+engine_args:
+  max_reference_audio_seconds: 60.0
+  max_prompt_rows: 8192
+  frames_per_second: 21.5332
+  forbid_seed: false
+  omit_default_top_k: true
+  temperature: 0.7
+  top_p: 0.7
+session_options:
+  moe_cpu_expert_layers: 40
+  moe_disk_experts: false
+  moe_pin_experts: false
+  "fish_drama3.context_length": 2048
+  "fish_drama3.codec_encoder_chunk_samples": 131072
+  "fish_drama3.codec_backend": same

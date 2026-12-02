@@ -1,0 +1,22 @@
+name: linux_server
+description: "Dedicated Linux server environment overrides"
+host: 0.0.0.0
+port: 8080
+backend_port: 18080
+cache_dir: ./checkpoints
+cache_dir_env_var: DRAMA3_CACHE_DIR
+venvs_dir: ./.venvs
+bin_dir: ./bin
+log_dir: ./logs
+background: false
+disable_mmap_on_fuse: false
+enable_cors: false
+tunnel:
+  enabled: false
+  provider: cloudflared
+  bin_path: cloudflared
+  protocol: http2
+gpu:
+  passthrough_cuda_visible_devices: true
+  tp_size: 1
+  vocoder_gpu: null
