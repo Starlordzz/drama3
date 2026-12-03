@@ -41,7 +41,9 @@
 
 ### 1. Google Colab
 
-直接打开 [notebooks/colab_bootstrap.ipynb](file:///mnt/d/LEARNING/vibeproject/drama3/notebooks/colab_bootstrap.ipynb)，依次执行 4 个单元格；或在 Colab 终端执行：
+在 Colab 中打开 [Drama 3 GGUF L4 Notebook](notebooks/colab_bootstrap.ipynb)，将运行时设为 **L4 GPU**，按单元格顺序执行。Notebook 在 `/content` 下构建 `llama-tts`，默认将模型权重缓存到 Google Drive，并提供多角色对话生成、参考音频克隆和 Gradio 界面。
+
+使用本仓库网关时，在 Colab 终端执行以下命令。
 
 ```bash
 uv pip install --system -e .
@@ -50,8 +52,7 @@ python cli.py serve --demo --tunnel --port 8080   # 零权重快速预览中文�
 # python cli.py setup && python cli.py serve --tunnel --port 8080  # 真实模型推理
 ```
 
-- Notebook 单元格 1 默认跳过 `drive.mount`（或捕获 `ValueError: mount failed` 并降级使用 `/content/checkpoints`），避免 VS Code / 受限环境下中断执行；如需跨会话缓存权重，在浏览器 Colab 中将 `MOUNT_DRIVE` 设为 `True`。
-- Colab 环境下已挂载 `/content/drive/MyDrive` 时，模型权重缓存自动指向 `/content/drive/MyDrive/drama3-studio/checkpoints`；虚拟环境固定保留在 `/content/drama3_venvs`，日志写入 `/content/logs/gateway.log`，`serve` 默认后台启动不阻塞单元格，传入 `--tunnel` 时自动下载 `cloudflared` 并输出公网访问链接。
+本仓库网关在 `/content/drive/MyDrive` 已挂载时将权重缓存到 `/content/drive/MyDrive/drama3-studio/checkpoints`。虚拟环境位于 `/content/drama3_venvs`，日志写入 `/content/logs/gateway.log`。`serve` 默认在后台启动，传入 `--tunnel` 时会下载 `cloudflared` 并输出公网访问链接。
 
 ### 2. 个人电脑（Windows / WSL2 / macOS）
 
